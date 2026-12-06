@@ -1,0 +1,61 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 35, "rankSpacing": 45}} }%%
+flowchart TD
+  n0(["Trigger<br/>executeWorkflowTrigger"])
+  n1["Prepare<br/>code"]
+  n2{"IF_Input_Valid<br/>if"}
+  n3[("DB_Compose<br/>fn_compose_decision_notice")]
+  n4["Decide_Compose<br/>code"]
+  n5{"IF_Compose_OK<br/>if"}
+  n6[("DB_Prepare<br/>fn_prepare_decision_delivery")]
+  n7["Decide<br/>code"]
+  n8{"IF_Ready<br/>if"}
+  n9{"IF_Dry_Run<br/>if"}
+  n10{"IF_Telegram<br/>if"}
+  n11{"IF_Email<br/>if"}
+  n12[/"Telegram_Send<br/>telegram"/]
+  n13[/"Email_Send<br/>emailSend"/]
+  n14["Build_Finish<br/>code"]
+  n15[("DB_Finish<br/>fn_finish_delivery")]
+  n16["Build_Result<br/>code"]
+  n17[["Call_SW_Trace<br/>→ SW_Trace"]]
+  n18["Return<br/>code"]
+  n0 --> n1
+  n1 --> n2
+  n2 -->|true| n3
+  n2 -->|false| n18
+  n3 --> n4
+  n4 --> n5
+  n5 -->|true| n6
+  n5 -->|false| n16
+  n6 --> n7
+  n7 --> n8
+  n8 -->|true| n9
+  n8 -->|false| n16
+  n9 -->|true| n14
+  n9 -->|false| n10
+  n10 -->|true| n12
+  n10 -->|false| n11
+  n11 -->|true| n13
+  n11 -->|false| n14
+  n12 --> n14
+  n13 --> n14
+  n14 --> n15
+  n15 --> n16
+  n16 --> n17
+  n17 --> n18
+  classDef trigger fill:#d1fae5,stroke:#059669
+  classDef if fill:#fef3c7,stroke:#d97706
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef http fill:#fee2e2,stroke:#dc2626
+  classDef out fill:#fce7f3,stroke:#db2777
+  classDef code fill:#f3f4f6,stroke:#6b7280
+  classDef other fill:#fff,stroke:#999
+  classDef onerr stroke-dasharray:5 3,stroke-width:2px
+  class n0 trigger
+  class n2,n5,n8,n9,n10,n11 if
+  class n3,n6,n15 db
+  class n17 sub
+  class n12,n13 out
+  class n1,n4,n7,n14,n16,n18 code
+  class n3,n6,n12,n13,n15,n17 onerr

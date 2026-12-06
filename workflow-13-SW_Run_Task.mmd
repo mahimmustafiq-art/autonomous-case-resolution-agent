@@ -1,0 +1,86 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 35, "rankSpacing": 45}} }%%
+flowchart TD
+  n0(["Trigger<br/>executeWorkflowTrigger"])
+  n1["Prepare<br/>code"]
+  n2{"IF_Input_Valid<br/>if"}
+  n3[("DB_Claim<br/>fn_claim_next_task")]
+  n4{"IF_Claimed<br/>if"}
+  n5["Router<br/>code"]
+  n6["Build_Handler_Input<br/>code"]
+  n7{"IF_Is_OrderStatus<br/>if"}
+  n8{"IF_Is_Refund<br/>if"}
+  n9{"IF_Is_Quote<br/>if"}
+  n10[["Call_Handle_OrderStatus<br/>→ SW_Handle_OrderStatus"]]
+  n11[["Call_Handle_Refund<br/>→ SW_Handle_Refund"]]
+  n12[["Call_Handle_Quote<br/>→ SW_Handle_Quote"]]
+  n13[["Call_Handle_Escalate<br/>→ SW_Handle_Escalate"]]
+  n14["Normalize_Handler<br/>code"]
+  n15{"IF_Complete<br/>if"}
+  n16{"IF_Human<br/>if"}
+  n17[("DB_Complete<br/>fn_complete_task")]
+  n18[("DB_Escalate<br/>fn_mark_task_needs_human")]
+  n19[("DB_Fail<br/>fn_fail_task")]
+  n20["Build_Result<br/>code"]
+  n21[["Call_SW_Trace<br/>→ SW_Trace"]]
+  n22["Return<br/>code"]
+  n23[("DB_Get_Confidence<br/>SQL")]
+  n24["Build_Record_Input<br/>code"]
+  n25[["Call_SW_Record_Outcome<br/>→ SW_Record_Outcome"]]
+  n26["Restore_Normalized<br/>code"]
+  n27[("DB_Routing_Check<br/>SQL")]
+  n28["Gate_Routing<br/>code"]
+  n29{"IF_Gate_Low<br/>if"}
+  n30["Build_Low_Conf<br/>code"]
+  n0 --> n1
+  n1 --> n2
+  n2 -->|true| n3
+  n2 -->|false| n22
+  n3 --> n4
+  n4 -->|true| n5
+  n4 -->|false| n20
+  n5 --> n6
+  n6 --> n27
+  n7 -->|true| n10
+  n7 -->|false| n8
+  n8 -->|true| n11
+  n8 -->|false| n9
+  n9 -->|true| n12
+  n9 -->|false| n13
+  n10 --> n14
+  n11 --> n14
+  n12 --> n14
+  n13 --> n14
+  n14 --> n23
+  n15 -->|true| n17
+  n15 -->|false| n16
+  n16 -->|true| n18
+  n16 -->|false| n19
+  n17 --> n20
+  n18 --> n20
+  n19 --> n20
+  n20 --> n21
+  n21 --> n22
+  n23 --> n24
+  n24 --> n25
+  n25 --> n26
+  n26 --> n15
+  n27 --> n28
+  n28 --> n29
+  n29 -->|true| n30
+  n29 -->|false| n7
+  n30 --> n14
+  classDef trigger fill:#d1fae5,stroke:#059669
+  classDef if fill:#fef3c7,stroke:#d97706
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef http fill:#fee2e2,stroke:#dc2626
+  classDef out fill:#fce7f3,stroke:#db2777
+  classDef code fill:#f3f4f6,stroke:#6b7280
+  classDef other fill:#fff,stroke:#999
+  classDef onerr stroke-dasharray:5 3,stroke-width:2px
+  class n0 trigger
+  class n2,n4,n7,n8,n9,n15,n16,n29 if
+  class n3,n17,n18,n19,n23,n27 db
+  class n10,n11,n12,n13,n21,n25 sub
+  class n1,n5,n6,n14,n20,n22,n24,n26,n28,n30 code
+  class n3,n10,n11,n12,n13,n17,n18,n19,n21,n23,n25,n27 onerr

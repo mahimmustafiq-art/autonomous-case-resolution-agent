@@ -1,0 +1,30 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 35, "rankSpacing": 45}} }%%
+flowchart TD
+  n0(["Trigger<br/>executeWorkflowTrigger"])
+  n1["Prepare<br/>code"]
+  n2{"IF_Input_Valid<br/>if"}
+  n3["Build_Result<br/>code"]
+  n4[["Call_SW_Trace<br/>→ SW_Trace"]]
+  n5["Return<br/>code"]
+  n6["Decide<br/>code"]
+  n0 --> n1
+  n1 --> n2
+  n2 -->|true| n6
+  n2 -->|false| n5
+  n3 --> n4
+  n4 --> n5
+  n6 --> n3
+  classDef trigger fill:#d1fae5,stroke:#059669
+  classDef if fill:#fef3c7,stroke:#d97706
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef http fill:#fee2e2,stroke:#dc2626
+  classDef out fill:#fce7f3,stroke:#db2777
+  classDef code fill:#f3f4f6,stroke:#6b7280
+  classDef other fill:#fff,stroke:#999
+  classDef onerr stroke-dasharray:5 3,stroke-width:2px
+  class n0 trigger
+  class n2 if
+  class n4 sub
+  class n1,n3,n5,n6 code
+  class n4 onerr

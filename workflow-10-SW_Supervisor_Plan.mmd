@@ -1,0 +1,56 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 35, "rankSpacing": 45}} }%%
+flowchart TD
+  n0(["Trigger<br/>executeWorkflowTrigger"])
+  n1["Prepare<br/>code"]
+  n2{"IF_Input_Valid<br/>if"}
+  n3[("DB_Load<br/>SQL")]
+  n4["Decide<br/>code"]
+  n5{"IF_Is_Plan<br/>if"}
+  n6["Build_LLM_Input<br/>code"]
+  n7[["Call_SW_Groq_Call<br/>→ SW_Groq_Call"]]
+  n8["Eval_LLM<br/>code"]
+  n9{"IF_LLM_OK<br/>if"}
+  n10[("DB_Create_Plan<br/>fn_create_plan")]
+  n11["Shape_Plan_Result<br/>code"]
+  n12{"IF_Is_Escalate<br/>if"}
+  n13[("DB_Escalate<br/>SQL")]
+  n14["Shape_Escalate_Result<br/>code"]
+  n15["Build_Trace<br/>code"]
+  n16[["Call_SW_Trace<br/>→ SW_Trace"]]
+  n17["Return<br/>code"]
+  n0 --> n1
+  n1 --> n2
+  n2 -->|true| n3
+  n2 -->|false| n17
+  n3 --> n4
+  n4 --> n5
+  n5 -->|true| n6
+  n5 -->|false| n12
+  n6 --> n7
+  n7 --> n8
+  n8 --> n9
+  n9 -->|true| n10
+  n9 -->|false| n15
+  n10 --> n11
+  n11 --> n15
+  n12 -->|true| n13
+  n12 -->|false| n15
+  n13 --> n14
+  n14 --> n15
+  n15 --> n16
+  n16 --> n17
+  classDef trigger fill:#d1fae5,stroke:#059669
+  classDef if fill:#fef3c7,stroke:#d97706
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef http fill:#fee2e2,stroke:#dc2626
+  classDef out fill:#fce7f3,stroke:#db2777
+  classDef code fill:#f3f4f6,stroke:#6b7280
+  classDef other fill:#fff,stroke:#999
+  classDef onerr stroke-dasharray:5 3,stroke-width:2px
+  class n0 trigger
+  class n2,n5,n9,n12 if
+  class n3,n10,n13 db
+  class n7,n16 sub
+  class n1,n4,n6,n8,n11,n14,n15,n17 code
+  class n3,n7,n10,n13,n16 onerr

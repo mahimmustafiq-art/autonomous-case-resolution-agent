@@ -1,0 +1,111 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 30, "rankSpacing": 50}} }%%
+flowchart TD
+  subgraph IN["Ingress (3 channels)"]
+    WH(["WF_Ingress_Webhook<br/>POST, header auth"])
+    IM(["WF_Ingress_IMAP<br/>e-mail"])
+    TG(["WF_Ingress_Telegram<br/>private chats"])
+  end
+  PI[["SW_Process_Inbound"]]
+  HM[["SW_Handle_Message"]]
+  subgraph ID["Ingest, identity and adversarial input defense"]
+    IC[["SW_Ingest_Core"]]
+    SI[["SW_Identity<br/>fn_resolve_identity"]]
+    SZ[["SW_Sanitize<br/>fn_sanitize_message<br/>rule-based, no LLM"]]
+  end
+  GATE{"Gate: new open case,<br/>customer resolved,<br/>sanitized"}
+  FU["fn_flag_followup<br/>active non-open case"]
+  REVIEWID["needs_identity_review<br/>case waits for human"]
+  subgraph PL["Planning"]
+    PC[["SW_Process_Case"]]
+    SP[["SW_Supervisor_Plan"]]
+    FLAG{"Input flagged?"}
+    ESC["Case escalated<br/>no LLM call"]
+    GQ[["SW_Groq_Call<br/>budget check, fallback,<br/>usage ledger"]]
+    CP["fn_create_plan<br/>validates untrusted plan"]
+  end
+  GROQ{{"Groq API<br/>gpt-oss-120b / 20b fallback"}}
+  subgraph EX["Execution"]
+    EC[["SW_Execute_Case<br/>loop, max iterations"]]
+    RT[["SW_Run_Task<br/>fn_claim_next_task"]]
+    CG{"Confidence >= active<br/>routing threshold?"}
+    HO[["SW_Handle_OrderStatus"]]
+    HR[["SW_Handle_Refund"]]
+    HQ[["SW_Handle_Quote"]]
+    HE[["SW_Handle_Escalate"]]
+    TO[["SW_Tool_Orders<br/>fn_tool_get_order<br/>fn_tool_create_refund"]]
+    AZ["fn_authz_check<br/>deterministic, fail closed"]
+    NH["Task needs_human<br/>case awaiting_human"]
+  end
+  subgraph OUTG["Response and delivery"]
+    CR[["SW_Compose_Response<br/>template, no LLM"]]
+    ER[["SW_Evaluate_Response<br/>output guard"]]
+    SR[["SW_Send_Reply<br/>fn_prepare_delivery<br/>hard gate"]]
+  end
+  CH{{"Telegram / SMTP<br/>(dry run when is_test)"}}
+  subgraph HU["Human approval"]
+    RW(["WF_Review_Webhook<br/>POST, header auth"])
+    RD[["SW_Review_Decision<br/>fn_review_decision"]]
+    DN[["SW_Send_Decision_Notice"]]
+  end
+  subgraph LR["Routing feedback"]
+    RO[["SW_Record_Outcome"]]
+    SO[["SW_Set_Outcome"]]
+    OP[["SW_Optimize_Routing<br/>proposal only"]]
+    DR["fn_decide_routing_proposal<br/>fn_rollback_routing<br/>named human, SQL only"]
+  end
+  subgraph OPS["Operations"]
+    NR(["WF_Nightly_Regression<br/>02:00 cron + manual"])
+    MEM[["SW_Memory<br/>propose / decide / search"]]
+    AZW[["SW_AuthZ<br/>standalone wrapper"]]
+  end
+  TR[["SW_Trace<br/>redacted spans"]]
+  DB[("Supabase PostgreSQL<br/>cases, messages, case_tasks, orders,<br/>refund_requests, quote_requests,<br/>routing_*, security_events, traces,<br/>usage_ledger, outbound_deliveries, ...")]
+  WH --> PI
+  IM --> PI
+  TG --> PI
+  PI --> HM --> IC
+  IC --> SI
+  IC --> SZ
+  IC --> GATE
+  GATE -->|go| PC
+  GATE -->|active non-open case| FU
+  GATE -->|unresolved identity| REVIEWID
+  PC --> SP --> FLAG
+  FLAG -->|yes| ESC
+  FLAG -->|no| GQ --> GROQ
+  GQ --> CP
+  CP --> EC --> RT --> CG
+  CG -->|no| NH
+  CG -->|yes| HO
+  CG -->|yes| HR
+  CG -->|yes| HQ
+  CG -->|other intents| HE
+  HO --> TO
+  HR --> TO
+  TO --> AZ
+  HE --> NH
+  RT --> RO
+  EC -->|all tasks terminal| CR --> ER
+  ER -->|passed| SR --> CH
+  ER -->|blocked| NH
+  RW --> RD --> DN --> CH
+  SO -.->|outcomes via DB| OP
+  OP -.->|proposal| DR
+  NR -.-> DB
+  RT -.-> TR
+  SP -.-> TR
+  RD -.-> TR
+  IC -.-> TR
+  TR --> DB
+  GQ -.->|usage_ledger| DB
+  AZ -.-> DB
+  EC -.-> DB
+  classDef trig fill:#d1fae5,stroke:#059669
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef ext fill:#fee2e2,stroke:#dc2626
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef human fill:#fef3c7,stroke:#d97706
+  class WH,IM,TG,RW,NR trig
+  class GROQ,CH ext
+  class DB db
+  class NH,ESC,REVIEWID,GATE,FLAG,CG human

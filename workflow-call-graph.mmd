@@ -1,0 +1,52 @@
+flowchart LR
+  c0["SW_Compose_Response"]
+  c1["SW_Evaluate_Response"]
+  c2["SW_Execute_Case"]
+  c3["SW_Groq_Call"]
+  c4["SW_Handle_Escalate"]
+  c5["SW_Handle_Message"]
+  c6["SW_Handle_OrderStatus"]
+  c7["SW_Handle_Quote"]
+  c8["SW_Handle_Refund"]
+  c9["SW_Identity"]
+  c10["SW_Ingest_Core"]
+  c11["SW_Process_Case"]
+  c12["SW_Process_Inbound"]
+  c13["SW_Record_Outcome"]
+  c14["SW_Review_Decision"]
+  c15["SW_Run_Task"]
+  c16["SW_Sanitize"]
+  c17["SW_Send_Decision_Notice"]
+  c18["SW_Send_Reply"]
+  c19["SW_Supervisor_Plan"]
+  c20["SW_Tool_Orders"]
+  c21["WF_Ingress_IMAP"]
+  c22["WF_Ingress_Telegram"]
+  c23["WF_Ingress_Webhook"]
+  c24["WF_Review_Webhook"]
+  c2 --> c15
+  c2 -->|inferred id| c0
+  c5 --> c10
+  c5 -->|inferred id| c11
+  c5 --> c1
+  c6 -->|inferred id| c20
+  c8 -->|inferred id| c20
+  c10 --> c9
+  c10 --> c16
+  c11 --> c19
+  c11 -->|inferred id| c2
+  c12 --> c5
+  c12 --> c18
+  c14 --> c17
+  c15 -->|inferred id| c6
+  c15 -->|inferred id| c8
+  c15 -->|inferred id| c7
+  c15 -->|inferred id| c4
+  c15 --> c13
+  c19 -->|inferred id| c3
+  c21 --> c12
+  c22 --> c12
+  c23 --> c12
+  c24 --> c14
+  classDef ing fill:#d1fae5,stroke:#059669
+  class c21,c22,c23,c24 ing
