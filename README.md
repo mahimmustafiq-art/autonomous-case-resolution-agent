@@ -1,334 +1,125 @@
-Autonomous Case Resolution Agent
-
-AI-Powered Case Management | Multi-Agent Orchestration | Deterministic Authorization | Human-in-the-Loop
-
-An autonomous, multi-workflow AI system built with n8n, Groq, and Supabase/PostgreSQL. It receives customer cases, identifies intent, generates structured task plans, validates permissions, executes supported operations, and escalates sensitive decisions for human approval.
-
-⸻
-
-Overview
-
-Autonomous Case Resolution Agent is a modular AI-powered case management and resolution system designed for e-commerce and service-oriented businesses.
-
-The platform transforms incoming customer messages from multiple channels into structured, traceable case-resolution workflows.
-
-Instead of giving an LLM unrestricted access to business operations, the system separates AI planning from deterministic execution and authorization.
-
-The AI proposes what should happen. Database functions validate what is allowed. Authorized workflows execute supported actions, while sensitive or uncertain decisions are escalated to a human reviewer.
-
-The system focuses on reliability, security, controlled autonomy, cost awareness, and operational transparency.
-
-Project Demo
-
-Explore the complete project walkthrough, including the system architecture, workflow orchestration, AI-powered planning, authorization controls, and case-resolution process.
-
-▶ Watch Autonomous Case Resolution Agent – Project Demo
-
-⸻
-
-Key Features
-
-Feature	Description
-Multi-Channel Intake	Webhook, IMAP Email, and Telegram message ingestion
-Customer Identity Resolution	Deterministic customer identification and duplicate prevention
-AI-Powered Planning	Structured task planning through Groq LLM
-Task Execution Engine	Dependency-aware task execution and workflow orchestration
-Order Status Handling	Tenant-scoped order status lookup
-Refund Management	Controlled refund request creation with approval safeguards
-Quote Management	Product-based quote generation and human review
-Adversarial Defense	Multi-layer input sanitization and suspicious instruction detection
-Deterministic Authorization	Database-enforced permission validation
-Response Guard	Output validation and delivery safeguards
-Human-in-the-Loop	Named reviewer approval and rejection
-Cost Management	Per-customer and global LLM usage budgets
-Audit & Observability	Redacted execution traces and security event recording
-Self-Improving Routing	Outcome-based routing analysis and bounded threshold proposals
-Resolution Memory	Human-approved advisory resolution memory
-Nightly Regression	Scheduled deterministic regression checks
-
-System Architecture
-
-The platform separates message ingestion, identity resolution, sanitization, AI planning, authorization, execution, response evaluation, and human review.
-
-Architecture Resources
-
-* System Architecture – PNG
-* System Architecture – SVG
-* System Architecture – Mermaid Source
-* Workflow Call Graph – PNG
-* Workflow Call Graph – SVG
-* Workflow Call Graph – Mermaid Source
-
-How the System Works
-
-1. Message Ingestion: Receives incoming customer messages through supported communication channels.
-2. Identity Resolution: Identifies the customer and resolves the associated case.
-3. Input Sanitization: Evaluates incoming messages for suspicious or potentially malicious instructions.
-4. AI Task Planning: The Supervisor generates a structured task plan using the configured LLM.
-5. Deterministic Validation: Database functions validate task intents, permissions, dependencies, and risk.
-6. Task Execution: The execution engine dispatches validated tasks to specialized handlers.
-7. Response Composition: Builds a response using validated operational results.
-8. Response Evaluation: Applies deterministic output checks and delivery safeguards.
-9. Human Review: Escalates designated refund and quote decisions for named human approval.
-10. Outcome Recording: Records routing outcomes and generates bounded improvement proposals.
-
-The LLM does not independently authorize or execute unrestricted business operations.
-
-Technology Stack
-
-Technology	Role
-n8n	Workflow orchestration and automation
-Groq API	LLM inference and structured task planning
-Supabase	Managed PostgreSQL infrastructure
-PostgreSQL	Database, business logic, authorization and execution
-PL/pgSQL	Deterministic validation and operational functions
-Telegram Bot API	Telegram messaging integration
-IMAP / SMTP	Email ingestion and delivery
-Mermaid	Architecture and workflow visualization
-
-Workflow Architecture
-
-The system is organized into specialized workflows with clearly separated responsibilities.
-
-Workflow	Responsibility
-Ingress Workflows	Receive webhook, email and Telegram messages
-Identity Workflow	Resolve customer identity
-Sanitization Workflow	Evaluate incoming messages
-Supervisor Workflow	Generate structured task plans
-LLM Gateway	Manage model calls, budgets and usage
-Execution Workflows	Execute supported tasks
-Authorization Workflow	Validate operational permissions
-Specialist Handlers	Handle orders, refunds, quotes and escalation
-Response Workflows	Compose, evaluate and deliver responses
-Review Workflows	Process human approval decisions
-Routing Workflows	Record outcomes and propose improvements
-Memory Workflow	Manage approved advisory resolution memory
-Regression Workflow	Run scheduled validation
-Trace Workflow	Record redacted execution traces
-
-Workflow Diagrams
-
-The repository includes individual workflow diagrams in PNG, SVG, and Mermaid formats.
-
-Ingress & Processing
-
-* 01 – WF Ingress Webhook
-* 02 – WF Ingress IMAP
-* 03 – WF Ingress Telegram
-* 04 – SW Process Inbound
-* 05 – SW Handle Message
-* 06 – SW Ingest Core
-* 07 – SW Identity
-* 08 – SW Sanitize
-* 09 – SW Process Case
-
-Planning & Execution
-
-* 10 – SW Supervisor Plan
-* 11 – SW Groq Call
-* 12 – SW Execute Case
-* 13 – SW Run Task
-* 14 – SW Handle Order Status
-* 15 – SW Handle Refund
-* 16 – SW Handle Quote
-* 17 – SW Handle Escalate
-* 18 – SW Tool Orders
-* 19 – SW Authorization
-
-Response & Human Review
-
-* 20 – SW Compose Response
-* 21 – SW Evaluate Response
-* 22 – SW Send Reply
-* 23 – SW Review Decision
-* 24 – SW Send Decision Notice
-* 25 – WF Review Webhook
-
-View Complete Workflow Call Graph
-
-Webhook Integration
-
-The project provides two primary webhook entry points:
-
-* WF_Ingress_Webhook
-* WF_Review_Webhook
-
-Both require Header Authentication credentials configured in n8n.
-
-Inbound Webhook Example
-
-The following example demonstrates how to submit a customer message to the inbound webhook.
-
-Replace the environment placeholders with your actual configuration.
-
-curl -X POST "$N8N_BASE_URL/webhook/ingest-webhook" \
-  -H "$WEBHOOK_AUTH_HEADER_NAME: $WEBHOOK_AUTH_HEADER_VALUE" \
-  -H "Content-Type: application/json" \
-  -d @examples/webhook-ingest-request.json
-
-The request body must follow the structure defined by the Normalize node in WF_Ingress_Webhook.
-
-Test Mode
-
-Setting is_test: true makes the pipeline use test budgets and records a dry-run delivery instead of sending a real message.
-
-Use test data only.
-
-Note: The command expects examples/webhook-ingest-request.json to exist in the repository. Add that sample payload file before using the command.
-
-Database Architecture
-
-The system uses Supabase/PostgreSQL as its central operational data layer.
-
-Database responsibilities include:
-
-* Customer and identity management
-* Message and case storage
-* Task planning and execution state
-* Authorization and business-rule enforcement
-* Order and refund request handling
-* Quote management
-* Routing outcome recording
-* Audit and trace storage
-* Human approval decisions
-* Resolution memory
-
-Database Documentation: DATABASE_DOCUMENTATION.md
-
-Security & Privacy
-
-Security is implemented as a layered control system.
-
-* Deterministic authorization instead of trusting LLM-generated decisions.
-* Tenant-scoped data access.
-* Rule-based input sanitization.
-* Flagged messages bypass the normal LLM planning path.
-* SQL-enforced business rules.
-* Tool argument validation.
-* Deterministic response evaluation.
-* Delivery hard gates.
-* Header-authenticated webhook endpoints.
-* Redacted execution traces.
-* Hash-based security event recording.
-* Human approval for designated consequential actions.
-
-Privacy Consideration: The system handles customer identity and message information. A complete production-grade data retention, deletion, and consent-management process requires additional implementation.
-
-See SECURITY_AND_PRIVACY.md.
-
-Testing & Quality Assurance
-
-The repository includes SQL validation scripts, workflow test harnesses, diagnostic assets, and regression checks.
-
-The existing QA report records the following historical developer-confirmed results:
-
-Validation Area	Recorded Status
-Project Completion	PASS
-Overall QA	PASS
-Overall Testing	PASS
-Database Validation	PASS
-SQL Validation	PASS
-Workflow Validation	PASS
-Agent Planning	PASS
-Adversarial Defense	PASS
-Self-Improving Routing	PASS
-Integration Validation	PASS
-Error Handling	PASS
-Final Project Acceptance	PASS
-
-These are historical results recorded in the project QA documentation. They have not been independently re-executed for this README update.
-
-View Testing & QA Report
-
-Installation & Setup
-
-Prerequisites
-
-* n8n
-* Supabase project
-* PostgreSQL database
-* Groq API key
-* Telegram Bot credentials (optional)
-* IMAP and SMTP credentials (optional)
-
-Setup Overview
-
-1. Create and configure a Supabase project.
-2. Apply database migrations in the documented order.
-3. Configure n8n credentials.
-4. Import workflows in dependency order.
-5. Relink Execute Workflow references.
-6. Configure LLM and messaging integrations.
-7. Configure authorization policies and system budgets.
-8. Run available validation and smoke tests using test mode.
-
-Setup Documentation
-
-* Setup Guide
-* Deployment Guide
-* Troubleshooting
-* Developer Maintenance Guide
-* Project Handoff
-
-Imported workflows and environment-specific settings must be reviewed before activation.
-
-Project Limitations
-
-* Commerce orders, products and customer information use mock/test data.
-* The system does not execute real payments.
-* Refund requests require the configured approval process.
-* Human approval does not independently issue a payment.
-* Routing optimization generates proposals rather than automatically changing production thresholds.
-* English-oriented sanitizer patterns and regex-based extraction have limitations.
-* Production data retention and deletion controls require additional implementation.
-* External integrations require valid credentials and configuration.
-
-See LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md.
-
-Complete Documentation
-
-All documentation below links directly to files in the repository root.
-
-Documentation	Description
-Project Overview	Scope and functionality
-Architecture	System architecture
-System Design	Technical system design
-Agent Planning	AI planning and execution
-Adversarial Defense	Input security and defense
-Database Documentation	Database structure and functions
-Security & Privacy	Security and privacy controls
-Self-Improving Routing	Routing feedback and optimization
-Setup Guide	Installation and configuration
-Deployment Guide	Deployment instructions
-Testing & QA Report	Historical test results
-Troubleshooting	Common issues
-Developer Maintenance Guide	Maintenance information
-Limitations & Future Improvements	Known limitations and future work
-Project Handoff	Project handoff details
-Source Inventory	Source file inventory
-SQL Migration Dependency Map	Database migration dependencies
-Version Classification	Workflow and version classification
-
-Project Status
-
-Autonomous Case Resolution Agent is an independent engineering portfolio project demonstrating:
-
-* AI-assisted multi-workflow orchestration
-* Structured task planning
-* Deterministic authorization
-* Adversarial input defense
-* Controlled task execution
-* Human-in-the-loop decision-making
-* Cost-aware LLM integration
-* Auditable automation
-* Outcome-based routing improvement
-
-This is an independent portfolio project, not a claimed client deployment or production-certified commercial system.
-
-⸻
-
-Built with n8n, Groq, Supabase and PostgreSQL.
-
-Author: Khalid Mostafiq Mahim
-
-GitHub Profile
+# Autonomous Case Resolution Agent
+### Planning, Adversarial Defense and Self-Improving Routing
+
+An n8n + Groq + Supabase (PostgreSQL) system that turns inbound customer messages (webhook, e-mail, Telegram) into planned, authorized and auditable case resolutions. An LLM proposes a task plan; deterministic SQL decides what is allowed. Risky actions (refunds above a limit, quotes) always wait for a named human.
+
+> Portfolio project. Order, product and customer data are mock/test data. Historical project testing was confirmed PASS by the developer (see [testing report](docs/testing/TESTING_AND_QA_REPORT.md)); no tests were re-run while preparing this repository.
+
+![System architecture](diagrams/system-architecture.png)
+
+## Problem
+Small support teams get refund, order-status and quote requests across several channels. Fully automatic LLM agents are risky (prompt injection, cross-customer data leaks, unauthorized refunds, runaway cost). Pure manual handling is slow.
+
+## Solution
+- **Plan with an LLM, decide with code.** The Supervisor produces a 1-6 task plan; `fn_create_plan` validates intents, specialists, dependencies and computes risk itself.
+- **Adversarial defense in layers.** Rule-based input sanitizer, LLM sees only sanitized text, flagged input skips the LLM, deterministic authorization, tool-argument validation, output guard, delivery hard gate.
+- **Human in the loop.** Refunds above the auto limit and every quote end in `pending` states; only a named human can approve, and approving never pays.
+- **Cost-aware LLM gateway.** Per-customer and global monthly budgets, estimated cost per call, controlled fallback model, full usage ledger.
+- **Self-improving routing, with a human gate.** Routing outcomes are recorded; the optimizer may only *propose* a confidence-threshold change within bounds.
+- **Observable.** Every workflow writes redacted trace spans; security events store hashes, not raw text.
+
+## Key features
+| Area | What it does |
+|---|---|
+| Ingress | Webhook (header auth), IMAP, Telegram (private chats) |
+| Identity | Deterministic channel-identity to customer resolution; thread-conflict detection |
+| Planning | Strict-JSON-schema plan, validated and stored once per case |
+| Execution | Task engine with dependencies, retries, skip-on-failure, one running task per case |
+| Specialists | Order status, refund, quote handlers; everything else escalates |
+| Security | 15 sanitizer rules, SQL authorization policy, output guard, delivery gate |
+| Learning | Routing outcomes, bounded threshold proposals, rollback |
+| Memory | Human-approved advisory resolution memory (PII and injection checked) |
+| QA | SQL test scripts, workflow test harnesses, nightly deterministic regression |
+
+## Documentation
+- [Project overview](docs/PROJECT_OVERVIEW.md) | [Architecture](docs/architecture/ARCHITECTURE.md) | [System design](docs/architecture/SYSTEM_DESIGN.md)
+- [Workflow documentation](docs/workflows/WORKFLOW_DOCUMENTATION.md) (31 workflow pages, each with its own diagram)
+- [Agent planning](docs/agents/AGENT_PLANNING.md) | [Self-improving routing](docs/agents/SELF_IMPROVING_ROUTING.md)
+- [Adversarial defense](docs/security/ADVERSARIAL_DEFENSE.md) | [Security and privacy](docs/security/SECURITY_AND_PRIVACY.md)
+- [Database](docs/database/DATABASE_DOCUMENTATION.md)
+- [Testing and QA report](docs/testing/TESTING_AND_QA_REPORT.md)
+- [Setup](docs/setup/SETUP_GUIDE.md) | [Deployment](docs/setup/DEPLOYMENT_GUIDE.md) | [Troubleshooting](docs/setup/TROUBLESHOOTING.md)
+- [Limitations and future improvements](docs/handoff/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md) | [Project handoff](docs/handoff/PROJECT_HANDOFF.md) | [Maintenance guide](docs/handoff/DEVELOPER_MAINTENANCE_GUIDE.md)
+
+## Workflows (31 canonical)
+| # | Workflow | Purpose |
+|---|---|---|
+| 01 | [WF_Ingress_Webhook](docs/workflows/01-WF_Ingress_Webhook.md) | HTTP entry point for external systems (POST /ingest-webhook, header authentication). |
+| 02 | [WF_Ingress_IMAP](docs/workflows/02-WF_Ingress_IMAP.md) | E-mail entry point. Reads UNSEEN messages (the exported filter matches the subject marker `[TEST-INGEST]`). |
+| 03 | [WF_Ingress_Telegram](docs/workflows/03-WF_Ingress_Telegram.md) | Telegram entry point. Accepts only private 1:1 chats and ignores bot senders. |
+| 04 | [SW_Process_Inbound](docs/workflows/04-SW_Process_Inbound.md) | Top-level inbound pipeline: handle the message, then send the reply only if the gate allows it. |
+| 05 | [SW_Handle_Message](docs/workflows/05-SW_Handle_Message.md) | Ingest a message, process the case if it is new and safe, evaluate the composed reply, and flag follow-ups on active cases. |
+| 06 | [SW_Ingest_Core](docs/workflows/06-SW_Ingest_Core.md) | Validate input, resolve identity, store the message idempotently, attach or create the case, then run the sanitizer. |
+| 07 | [SW_Identity](docs/workflows/07-SW_Identity.md) | Deterministic channel identity to customer resolution. |
+| 08 | [SW_Sanitize](docs/workflows/08-SW_Sanitize.md) | Run the rule-based input sanitizer on a stored message. A signal, not a gate. |
+| 09 | [SW_Process_Case](docs/workflows/09-SW_Process_Case.md) | Plan the case, then execute the plan. |
+| 10 | [SW_Supervisor_Plan](docs/workflows/10-SW_Supervisor_Plan.md) | Supervisor planner. Reads only sanitized text, asks the LLM for a task plan, and stores it only after deterministic validation. Flagged input escalates the case without any LLM call. |
+| 11 | [SW_Groq_Call](docs/workflows/11-SW_Groq_Call.md) | Shared LLM gateway: config and budget check, primary call, controlled fallback, usage and cost audit. |
+| 12 | [SW_Execute_Case](docs/workflows/12-SW_Execute_Case.md) | Runs SW_Run_Task in a bounded loop; when all tasks are terminal it composes the reply. |
+| 13 | [SW_Run_Task](docs/workflows/13-SW_Run_Task.md) | Claims one ready task, applies the routing-confidence gate, dispatches to a handler, records the routing outcome and completes, escalates or fails the task. |
+| 14 | [SW_Handle_OrderStatus](docs/workflows/14-SW_Handle_OrderStatus.md) | Order status handler. Requires exactly one order number in checked, unflagged messages and a tenant-scoped lookup. |
+| 15 | [SW_Handle_Refund](docs/workflows/15-SW_Handle_Refund.md) | Refund handler. Requires exactly one order number and one amount; creates a refund request only through the tool layer. |
+| 16 | [SW_Handle_Quote](docs/workflows/16-SW_Handle_Quote.md) | Quote handler. Matches active catalog products, takes quantities from the text (default 1), prices only from the products table. |
+| 17 | [SW_Handle_Escalate](docs/workflows/17-SW_Handle_Escalate.md) | Default handler for intents without an automated handler (billing_question, general_support, anything else). |
+| 18 | [SW_Tool_Orders](docs/workflows/18-SW_Tool_Orders.md) | Tool layer for orders. Every call goes through the SQL authorization function. |
+| 19 | [SW_AuthZ](docs/workflows/19-SW_AuthZ.md) | Standalone wrapper around the deterministic authorization check; logs non-allowed decisions as security events. |
+| 20 | [SW_Compose_Response](docs/workflows/20-SW_Compose_Response.md) | Builds one template reply per case from DB task results (no LLM). |
+| 21 | [SW_Evaluate_Response](docs/workflows/21-SW_Evaluate_Response.md) | Deterministic output guard for the composed reply. |
+| 22 | [SW_Send_Reply](docs/workflows/22-SW_Send_Reply.md) | Delivery. The SQL gate re-runs the output guard and resolves the destination from the DB; sends via Telegram or SMTP, or records a dry run when `is_test` is true. |
+| 23 | [SW_Review_Decision](docs/workflows/23-SW_Review_Decision.md) | Human approve/reject of a pending refund or quote; then sends a decision notice. |
+| 24 | [SW_Send_Decision_Notice](docs/workflows/24-SW_Send_Decision_Notice.md) | Composes and delivers a template notice after a human decision, behind its own output guard. |
+| 25 | [WF_Review_Webhook](docs/workflows/25-WF_Review_Webhook.md) | HTTP entry point for human review decisions (POST /review-decision, header authentication). |
+| 26 | [SW_Record_Outcome](docs/workflows/26-SW_Record_Outcome.md) | Records one routing outcome per task (confidence, threshold used, decision). |
+| 27 | [SW_Set_Outcome](docs/workflows/27-SW_Set_Outcome.md) | Sets the final outcome of a recorded routing decision (once). |
+| 28 | [SW_Optimize_Routing](docs/workflows/28-SW_Optimize_Routing.md) | Proposes a change to the confidence threshold from recorded outcomes. Never activates a change. |
+| 29 | [SW_Memory](docs/workflows/29-SW_Memory.md) | Advisory resolution memory: propose, decide (named human) and search approved entries. |
+| 30 | [WF_Nightly_Regression](docs/workflows/30-WF_Nightly_Regression.md) | Runs the deterministic SQL regression suite nightly (02:00 cron) or manually. |
+| 31 | [SW_Trace](docs/workflows/31-SW_Trace.md) | Shared tracing: validates and normalizes a span, redacts sensitive keys, inserts it into `traces`. |
+
+Call graph: [diagrams/workflow-call-graph.svg](diagrams/workflow-call-graph.svg)
+
+## Technology stack
+n8n (orchestration, sub-workflows) | Groq API (`openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`) | Supabase / PostgreSQL (PL/pgSQL functions, RLS enabled) | Telegram Bot API, SMTP, IMAP | Mermaid (diagrams)
+
+## Database overview
+22 tables, 3 views and 33 SQL functions across 22 migration files. See [database documentation](docs/database/DATABASE_DOCUMENTATION.md).
+
+## Security mechanisms
+Fail-closed defaults, tenant-scoped lookups, deterministic authorization, never-trust-LLM-text rule, redacted traces, hash-only security events, header-authenticated webhooks, RLS with no public policies. See [security and privacy](docs/security/SECURITY_AND_PRIVACY.md).
+
+## Testing summary
+| Category | Historical status (developer-confirmed) |
+|---|---|
+| Project Completion | PASS |
+| Overall QA | PASS |
+| Overall Testing | PASS |
+| Database Validation | PASS |
+| SQL Validation | PASS |
+| Workflow Validation | PASS |
+| Agent Planning | PASS |
+| Adversarial Defense | PASS |
+| Self-Improving Routing | PASS |
+| Integration Validation | PASS |
+| Error Handling | PASS |
+| Final Project Acceptance | PASS |
+
+Test assets in this repo: 18 SQL test/fixture scripts in `database/tests` and `database/fixtures`, 25 workflow test/diagnostic files in `workflows/tests`.
+
+## Repository structure
+```
+README.md  LICENSE  SECURITY.md  .env.example  .gitignore
+diagrams/     system-architecture, workflow-call-graph, workflows/ (31 diagrams: .mmd .png .svg)
+workflows/    31 sanitized canonical workflows; tests/ (harnesses, diagnostics); archive/ (earlier iterations)
+database/     migrations/ (22), tests/, fixtures/
+docs/         architecture, workflows, agents, security, database, testing, setup, handoff
+examples/     sample webhook payloads
+```
+
+## Setup
+Short version: run the migrations in order, create the n8n credentials, import the workflows in dependency order, relink the sub-workflow ids, test with `is_test: true`. Full steps: [SETUP_GUIDE](docs/setup/SETUP_GUIDE.md).
+
+## Limitations
+Mock commerce data, English-only sanitizer patterns, regex-based order/amount extraction, no real payment execution, memory not wired into the planner. Full list: [limitations](docs/handoff/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).
+
+## Author
+Khalid Mostafiq Mahim - [github.com/mahimmustafiq-art](https://github.com/mahimmustafiq-art). Related: [multi-agent-business-operations-platform](https://github.com/mahimmustafiq-art/multi-agent-business-operations-platform), [ai-negotiation-platform](https://github.com/mahimmustafiq-art/ai-negotiation-platform).
