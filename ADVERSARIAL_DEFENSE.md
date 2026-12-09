@@ -1,5 +1,7 @@
 # Adversarial Defense
 
+> This threat model and its listed controls are design documentation. The workflow and SQL implementation needed to verify them is not included in this repository.
+
 Threat model: customer text, e-mails and any retrieved content are untrusted and may contain prompt injection, privilege claims, data-exfiltration requests, or attempts to trigger refunds.
 
 | # | Layer | Mechanism | Where |

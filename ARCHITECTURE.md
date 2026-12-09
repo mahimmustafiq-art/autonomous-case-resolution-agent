@@ -1,34 +1,37 @@
 # Architecture
 
-![System architecture](../../diagrams/system-architecture.png)
+This page describes the system architecture recorded in the project documentation. Workflow JSON and SQL implementation sources are not included in this repository, so the diagrams and behavior descriptions are not an implementation verification.
 
-Source: [system-architecture.mmd](../../diagrams/system-architecture.mmd) | [SVG](../../diagrams/system-architecture.svg) | [call graph](../../diagrams/workflow-call-graph.svg)
+![Documented system architecture](system-architecture.png)
 
-The diagram contains only components present in the exported workflows and SQL.
+Sources: [Mermaid diagram](system-architecture.mmd) · [SVG](system-architecture.svg) · [workflow call graph](workflow-call-graph.svg) · [call graph source](workflow-call-graph.mmd).
 
-## Layers
-| Layer | Components | Notes |
+## Documented layers
+
+| Layer | Components described | Role in the design |
 |---|---|---|
-| Ingress | `WF_Ingress_Webhook`, `WF_Ingress_IMAP`, `WF_Ingress_Telegram` | Normalize to one message shape; call `SW_Process_Inbound` |
-| Pipeline | `SW_Process_Inbound`, `SW_Handle_Message` | Gate: only a new, open, identified, sanitized case is processed |
-| Identity and input defense | `SW_Ingest_Core`, `SW_Identity`, `SW_Sanitize` | `fn_resolve_identity`, `fn_ingest_message`, `fn_sanitize_message` |
-| Planning | `SW_Process_Case`, `SW_Supervisor_Plan`, `SW_Groq_Call` | LLM plan, `fn_create_plan` validation; flagged input escalates without LLM |
-| Execution | `SW_Execute_Case`, `SW_Run_Task`, 4 handlers, `SW_Tool_Orders` | `fn_claim_next_task`, routing-confidence gate, `fn_authz_check` inside tool functions |
-| Response | `SW_Compose_Response`, `SW_Evaluate_Response`, `SW_Send_Reply` | Template reply, output guard, delivery gate |
-| Human approval | `WF_Review_Webhook`, `SW_Review_Decision`, `SW_Send_Decision_Notice` | Named reviewer, audit row, decision notice |
-| Routing feedback | `SW_Record_Outcome`, `SW_Set_Outcome`, `SW_Optimize_Routing` | Proposals only; decide/rollback are SQL functions |
-| Operations | `WF_Nightly_Regression`, `SW_Memory`, `SW_AuthZ`, `SW_Trace` | Regression, advisory memory, standalone authz wrapper, tracing |
+| Ingress | `WF_Ingress_Webhook`, `WF_Ingress_IMAP`, `WF_Ingress_Telegram` | Normalize inbound messages and hand them to shared processing. |
+| Pipeline | `SW_Process_Inbound`, `SW_Handle_Message` | Coordinate ingestion, case handling, evaluation, and reply flow. |
+| Identity and input defense | `SW_Ingest_Core`, `SW_Identity`, `SW_Sanitize` | Resolve channel identity, record messages, and screen input. |
+| Planning | `SW_Process_Case`, `SW_Supervisor_Plan`, `SW_Groq_Call` | Request a plan from an LLM and validate it through database rules. |
+| Execution | `SW_Execute_Case`, `SW_Run_Task`, handlers, `SW_Tool_Orders` | Execute supported tasks and route unsupported or risky work for review. |
+| Response | `SW_Compose_Response`, `SW_Evaluate_Response`, `SW_Send_Reply` | Compose and check a response before delivery. |
+| Human review | `WF_Review_Webhook`, `SW_Review_Decision`, `SW_Send_Decision_Notice` | Record a review decision and issue a notice. |
+| Operations | Routing, regression, memory, tracing workflows | Record outcomes, suggest routing changes, and support operations. |
 
-## Main data flow
-1. Ingress normalizes the message, `SW_Process_Inbound` -> `SW_Handle_Message` -> `SW_Ingest_Core`.
-2. Identity resolved; `fn_ingest_message` stores the message (key `channel:direction:external_id`) and creates/attaches the case by `(channel, thread_key)`; a thread owned by another customer opens a separate `needs_identity_review` case.
-3. Sanitizer scans the text and stores `sanitized_body` and `injection_flag`.
-4. If the case is new and open: plan -> execute loop -> compose -> output guard -> delivery gate -> send.
-5. If the case is active but not open (waiting for a human), the message only sets `followup_pending` (`fn_flag_followup`).
-6. A human decision arrives via `WF_Review_Webhook`; the decision notice is composed and delivered through its own guard.
+## Described message flow
 
-## Escalation paths
-Flagged input, low routing confidence, unsupported intent, refund above the auto limit, denied/failed task, output-guard violation, unresolved identity, and budget exhaustion all end in a human-visible state (`escalated`, `awaiting_human`, `needs_identity_review`) rather than an automatic action.
+1. An ingress channel normalizes a message and passes it to shared processing.
+2. Identity resolution and ingestion associate the message with a customer and case.
+3. A sanitizer screens the message; the design says flagged or unchecked input does not reach planning.
+4. A planner proposes tasks; database functions are described as validating the plan and authorization.
+5. Handlers execute supported tasks, with review or escalation paths for other outcomes.
+6. A response is composed and checked before the channel delivery step.
 
-## What is not wired together
-`SW_Memory` and `SW_AuthZ` are not called by other workflows (authorization runs inside the SQL tool functions). Routing proposals are decided with SQL functions, not a workflow. See [limitations](../handoff/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).
+## Integration boundaries
+
+The design identifies n8n as the orchestrator, PostgreSQL/Supabase as the application store and deterministic policy layer, Groq as the planning model endpoint, and Telegram/SMTP/IMAP as channel integrations. These are documented boundaries; credentials, endpoint configuration, database policies, and the deployed workflow graph are not available in this repository for verification.
+
+## Documented gaps
+
+The companion notes say that memory is not connected to the planner, authorization is enforced inside SQL tool functions rather than through a standalone wrapper, routing proposals require manual decisions, and a delivery interrupted while sending has no automatic recovery. See [limitations](LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).

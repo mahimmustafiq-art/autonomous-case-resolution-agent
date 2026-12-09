@@ -1,24 +1,19 @@
 # Project Overview
 
-**Autonomous Case Resolution Agent: Planning, Adversarial Defense and Self-Improving Routing** is a modular multi-workflow system built on n8n, Groq and Supabase/PostgreSQL for small e-commerce and service businesses.
+**Autonomous Case Resolution Agent** is a portfolio project documenting a design for multi-channel customer-support case handling using n8n, Groq, and Supabase/PostgreSQL.
 
-## What it does
-1. Receives a customer message from webhook, e-mail or Telegram.
-2. Resolves who the customer is, stores the message once (idempotent), attaches it to a case, and runs a rule-based injection check.
-3. Asks an LLM for a short task plan (only if the input is clean), validates the plan in SQL, and executes tasks in dependency order.
-4. Handles order-status lookups automatically; creates refund requests and quotes as *pending* items; escalates everything else.
-5. Composes a template reply from database results, checks it with an output guard, and delivers it through a hard gate.
-6. Lets a named human approve or reject pending refunds/quotes and sends a decision notice.
-7. Records routing outcomes and proposes (never applies) confidence-threshold changes.
+## Design summary
 
-## Principles
-- The LLM is a planner. Permissions, amounts, prices and wording come from deterministic code and the database.
-- Fail closed: missing config, DB errors, unchecked messages and unknown actions all stop or escalate.
-- Every consequential step leaves an audit trail (traces, usage ledger, security events, approval decisions).
+The documentation describes a flow that receives a message, resolves an identity, screens input, asks an LLM to propose tasks, validates and routes the work through deterministic database rules, and escalates selected actions to human review. Its stated scope uses mock commerce data and does not execute payments.
 
-## Scope and honesty
-- Commerce data (orders, products) is mock data; the system never moves money. Approval sets a status, it does not pay.
-- Historical testing was confirmed PASS by the developer. See [TESTING_AND_QA_REPORT](testing/TESTING_AND_QA_REPORT.md).
-- Portfolio project; not described as client work.
+## Principles recorded in the design
 
-Next: [Architecture](architecture/ARCHITECTURE.md), [Workflow documentation](workflows/WORKFLOW_DOCUMENTATION.md).
+- The LLM proposes work; deterministic rules are intended to control permissions and customer-facing facts.
+- Missing configuration, unchecked input, database errors, and unknown actions are intended to fail closed or escalate.
+- Audit and cost records are part of the proposed architecture.
+
+## What this repository contains
+
+This checkout contains documentation and diagram assets, plus repository checks for those artifacts. It does not contain the n8n exports, SQL migrations, or original application tests. Accordingly, implementation behavior and security controls described in the docs are not independently verified here.
+
+See [Architecture](ARCHITECTURE.md), [Testing and QA](TESTING_AND_QA_REPORT.md), and [Limitations](LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).

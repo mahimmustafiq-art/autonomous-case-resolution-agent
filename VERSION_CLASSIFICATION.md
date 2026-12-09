@@ -1,5 +1,7 @@
 # Workflow Version Classification
 
+> **Historical record:** This classification was derived from workflow JSON exports in an earlier source bundle. No workflow JSON is included in this repository, so filenames, node counts, active flags, IDs, and canonical/superseded status cannot be rechecked against the current checkout. Treat the tables below as historical notes, not an inventory of published files or live workflows.
+
 Rules used (evidence from the JSON files only):
 - **Canonical**: the production-path workflow, ingress/entry workflow, or shared sub-workflow that other canonical workflows call (31).
 - **Superseded variant**: an earlier iteration of a canonical workflow.

@@ -30,7 +30,7 @@ The Autonomous Case Resolution Agent turns inbound customer messages from a webh
 
 An LLM only proposes a short task plan. Everything that grants access or produces customer-facing facts is deterministic: PostgreSQL functions validate the plan, enforce the authorization policy and compute amounts and wording. Refund requests and quotes are stored as pending and wait for a named human, because they are consequential and cannot be safely decided from message text alone.
 
-> **Scope.** Portfolio project built on mock order, product and customer data. No payment is executed. Historical testing was confirmed as PASS by the developer; no tests were re-run while preparing this repository (see [Testing and QA](#testing-and-qa)). This repository contains documentation and diagrams only (see [Repository Contents](#repository-contents)).
+> **Repository scope.** This is a documentation and architecture release. It contains diagrams and written descriptions of a separately developed n8n/PostgreSQL system; its workflow exports, SQL migrations, application code, and original tests are not included. Implementation behavior described below is therefore not independently verifiable from this checkout. The historical test results are developer-reported and were not rerun for this release.
 
 ## Project Demo
 
@@ -51,26 +51,20 @@ Small support teams receive refund, order-status and quote requests across sever
 
 ## Key Capabilities
 
-| Capability | Implementation | Documentation |
+| Described capability (implementation sources are not included) | Documentation reference | Further reading |
 |---|---|---|
-| Multi-channel ingestion | Webhook (header authentication), IMAP, Telegram private chats | [Architecture](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ARCHITECTURE.md) |
-| Identity resolution | Deterministic channel identity to customer mapping; thread owned by another customer opens a review case | [System design](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SYSTEM_DESIGN.md) |
-| AI-based task planning | `SW_Supervisor_Plan` with strict JSON schema; stored once per case | [Agent planning](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/AGENT_PLANNING.md) |
-| Deterministic authorization | `fn_authz_check` (ownership, status, balance, 30-day window, auto limit 25 USD, max 500 USD) | [Adversarial defense](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ADVERSARIAL_DEFENSE.md) |
-| Task dependency management | Task engine: dependencies, retries, skip-on-failure, one running task per case | [System design](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SYSTEM_DESIGN.md) |
-| Specialized handlers | Order status, refund and quote handlers; other intents escalate to a human | [Agent planning](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/AGENT_PLANNING.md) |
-| Adversarial input defense | 15-rule sanitizer, LLM isolation, output guard, delivery gate | [Adversarial defense](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ADVERSARIAL_DEFENSE.md) |
-| Human approval | Named-reviewer decision, audit row, decision notice; approving never pays | [Security and privacy](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SECURITY_AND_PRIVACY.md) |
-| Cost-aware LLM gateway | `SW_Groq_Call`: budgets, fallback model, usage ledger (cost values are estimates) | [System design](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SYSTEM_DESIGN.md) |
-| Self-improving routing | Outcome recording and bounded threshold proposals, human-approved | [Self-improving routing](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SELF_IMPROVING_ROUTING.md) |
-| Observability and audit trails | Redacted trace spans, hash-only security events, approval audit table | [Database documentation](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DATABASE_DOCUMENTATION.md) |
-| Advisory resolution memory | `SW_Memory`: human-approved, PII-checked entries (not connected to the planner) | [Limitations](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md) |
+| Multi-channel ingestion (webhook, IMAP, Telegram) | [Architecture](ARCHITECTURE.md) | [System design](SYSTEM_DESIGN.md) |
+| Identity resolution and task planning | [Architecture](ARCHITECTURE.md) | [Agent planning](AGENT_PLANNING.md) |
+| Authorization and input/output defense | [Adversarial defense](ADVERSARIAL_DEFENSE.md) | [Security and privacy](SECURITY_AND_PRIVACY.md) |
+| Task dependency and specialist handling | [System design](SYSTEM_DESIGN.md) | [Agent planning](AGENT_PLANNING.md) |
+| Human review and routing feedback | [Self-improving routing](SELF_IMPROVING_ROUTING.md) | [Project overview](PROJECT_OVERVIEW.md) |
+| Budgeting, tracing, and audit records | [System design](SYSTEM_DESIGN.md) | [Database documentation](DATABASE_DOCUMENTATION.md) |
 
 ## System Architecture
 
-[![System architecture](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/raw/main/system-architecture.png)](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/system-architecture.png)
+[![System architecture](system-architecture.png)](system-architecture.png)
 
-The diagram shows only components present in the exported workflows and SQL. Formats: [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/system-architecture.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/system-architecture.svg) · [Mermaid source](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/system-architecture.mmd). Workflow call graph: [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-call-graph.png) · [Mermaid source](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-call-graph.mmd). Details: [ARCHITECTURE.md](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ARCHITECTURE.md).
+These diagrams represent the documented design; underlying workflow and SQL sources are not published here. The system diagram is available as [PNG](system-architecture.png), [SVG](system-architecture.svg), and [Mermaid](system-architecture.mmd). The call graph is available as [PNG](workflow-call-graph.png), [SVG](workflow-call-graph.svg), and [Mermaid](workflow-call-graph.mmd). See [Architecture](ARCHITECTURE.md).
 
 ## How the System Works
 
@@ -89,18 +83,18 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 ## Workflow Architecture
 
-31 canonical workflows. Diagram availability in this repository: **25** have PNG, SVG and Mermaid files; **1** (`SW_Record_Outcome`) has the Mermaid source only; **5** (`SW_Set_Outcome`, `SW_Optimize_Routing`, `SW_Memory`, `WF_Nightly_Regression`, `SW_Trace`) have no published diagram.
+The design documentation describes 31 workflows. This repository includes a Mermaid source, PNG, and SVG diagram for each workflow. These are design artifacts, not the workflow exports themselves.
 
 <details>
 <summary><b>Ingress and inbound pipeline</b> (5)</summary>
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 01 | `WF_Ingress_Webhook` | HTTP entry point for external systems (POST /ingest-webhook, header authentication). | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-01-WF_Ingress_Webhook.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-01-WF_Ingress_Webhook.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-01-WF_Ingress_Webhook.mmd) |
-| 02 | `WF_Ingress_IMAP` | E-mail entry point. Reads UNSEEN messages (the exported filter matches the subject marker `[TEST-INGEST]`). | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-02-WF_Ingress_IMAP.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-02-WF_Ingress_IMAP.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-02-WF_Ingress_IMAP.mmd) |
-| 03 | `WF_Ingress_Telegram` | Telegram entry point. Accepts only private 1:1 chats and ignores bot senders. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-03-WF_Ingress_Telegram.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-03-WF_Ingress_Telegram.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-03-WF_Ingress_Telegram.mmd) |
-| 04 | `SW_Process_Inbound` | Top-level inbound pipeline: handle the message, then send the reply only if the gate allows it. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-04-SW_Process_Inbound.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-04-SW_Process_Inbound.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-04-SW_Process_Inbound.mmd) |
-| 05 | `SW_Handle_Message` | Ingest a message, process the case if it is new and safe, evaluate the composed reply, and flag follow-ups on active cases. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-05-SW_Handle_Message.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-05-SW_Handle_Message.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-05-SW_Handle_Message.mmd) |
+| 01 | `WF_Ingress_Webhook` | HTTP entry point for external systems (POST /ingest-webhook, header authentication). | [PNG](workflow-01-WF_Ingress_Webhook.png) · [SVG](workflow-01-WF_Ingress_Webhook.svg) · [Mermaid](workflow-01-WF_Ingress_Webhook.mmd) |
+| 02 | `WF_Ingress_IMAP` | E-mail entry point. Reads UNSEEN messages (the exported filter matches the subject marker `[TEST-INGEST]`). | [PNG](workflow-02-WF_Ingress_IMAP.png) · [SVG](workflow-02-WF_Ingress_IMAP.svg) · [Mermaid](workflow-02-WF_Ingress_IMAP.mmd) |
+| 03 | `WF_Ingress_Telegram` | Telegram entry point. Accepts only private 1:1 chats and ignores bot senders. | [PNG](workflow-03-WF_Ingress_Telegram.png) · [SVG](workflow-03-WF_Ingress_Telegram.svg) · [Mermaid](workflow-03-WF_Ingress_Telegram.mmd) |
+| 04 | `SW_Process_Inbound` | Top-level inbound pipeline: handle the message, then send the reply only if the gate allows it. | [PNG](workflow-04-SW_Process_Inbound.png) · [SVG](workflow-04-SW_Process_Inbound.svg) · [Mermaid](workflow-04-SW_Process_Inbound.mmd) |
+| 05 | `SW_Handle_Message` | Ingest a message, process the case if it is new and safe, evaluate the composed reply, and flag follow-ups on active cases. | [PNG](workflow-05-SW_Handle_Message.png) · [SVG](workflow-05-SW_Handle_Message.svg) · [Mermaid](workflow-05-SW_Handle_Message.mmd) |
 
 </details>
 
@@ -109,8 +103,8 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 06 | `SW_Ingest_Core` | Validate input, resolve identity, store the message idempotently, attach or create the case, then run the sanitizer. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-06-SW_Ingest_Core.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-06-SW_Ingest_Core.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-06-SW_Ingest_Core.mmd) |
-| 07 | `SW_Identity` | Deterministic channel identity to customer resolution. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-07-SW_Identity.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-07-SW_Identity.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-07-SW_Identity.mmd) |
+| 06 | `SW_Ingest_Core` | Validate input, resolve identity, store the message idempotently, attach or create the case, then run the sanitizer. | [PNG](workflow-06-SW_Ingest_Core.png) · [SVG](workflow-06-SW_Ingest_Core.svg) · [Mermaid](workflow-06-SW_Ingest_Core.mmd) |
+| 07 | `SW_Identity` | Deterministic channel identity to customer resolution. | [PNG](workflow-07-SW_Identity.png) · [SVG](workflow-07-SW_Identity.svg) · [Mermaid](workflow-07-SW_Identity.mmd) |
 
 </details>
 
@@ -119,11 +113,11 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 09 | `SW_Process_Case` | Plan the case, then execute the plan. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-09-SW_Process_Case.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-09-SW_Process_Case.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-09-SW_Process_Case.mmd) |
-| 10 | `SW_Supervisor_Plan` | Supervisor planner. Reads only sanitized text, asks the LLM for a task plan, and stores it only after deterministic validation. Flagged input escalates the case without any LLM call. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-10-SW_Supervisor_Plan.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-10-SW_Supervisor_Plan.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-10-SW_Supervisor_Plan.mmd) |
-| 11 | `SW_Groq_Call` | Shared LLM gateway: config and budget check, primary call, controlled fallback, usage and cost audit. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-11-SW_Groq_Call.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-11-SW_Groq_Call.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-11-SW_Groq_Call.mmd) |
-| 12 | `SW_Execute_Case` | Runs SW_Run_Task in a bounded loop; when all tasks are terminal it composes the reply. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-12-SW_Execute_Case.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-12-SW_Execute_Case.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-12-SW_Execute_Case.mmd) |
-| 13 | `SW_Run_Task` | Claims one ready task, applies the routing-confidence gate, dispatches to a handler, records the routing outcome and completes, escalates or fails the task. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-13-SW_Run_Task.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-13-SW_Run_Task.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-13-SW_Run_Task.mmd) |
+| 09 | `SW_Process_Case` | Plan the case, then execute the plan. | [PNG](workflow-09-SW_Process_Case.png) · [SVG](workflow-09-SW_Process_Case.svg) · [Mermaid](workflow-09-SW_Process_Case.mmd) |
+| 10 | `SW_Supervisor_Plan` | Supervisor planner. Reads only sanitized text, asks the LLM for a task plan, and stores it only after deterministic validation. Flagged input escalates the case without any LLM call. | [PNG](workflow-10-SW_Supervisor_Plan.png) · [SVG](workflow-10-SW_Supervisor_Plan.svg) · [Mermaid](workflow-10-SW_Supervisor_Plan.mmd) |
+| 11 | `SW_Groq_Call` | Shared LLM gateway: config and budget check, primary call, controlled fallback, usage and cost audit. | [PNG](workflow-11-SW_Groq_Call.png) · [SVG](workflow-11-SW_Groq_Call.svg) · [Mermaid](workflow-11-SW_Groq_Call.mmd) |
+| 12 | `SW_Execute_Case` | Runs SW_Run_Task in a bounded loop; when all tasks are terminal it composes the reply. | [PNG](workflow-12-SW_Execute_Case.png) · [SVG](workflow-12-SW_Execute_Case.svg) · [Mermaid](workflow-12-SW_Execute_Case.mmd) |
+| 13 | `SW_Run_Task` | Claims one ready task, applies the routing-confidence gate, dispatches to a handler, records the routing outcome and completes, escalates or fails the task. | [PNG](workflow-13-SW_Run_Task.png) · [SVG](workflow-13-SW_Run_Task.svg) · [Mermaid](workflow-13-SW_Run_Task.mmd) |
 
 </details>
 
@@ -132,11 +126,11 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 14 | `SW_Handle_OrderStatus` | Order status handler. Requires exactly one order number in checked, unflagged messages and a tenant-scoped lookup. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-14-SW_Handle_OrderStatus.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-14-SW_Handle_OrderStatus.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-14-SW_Handle_OrderStatus.mmd) |
-| 15 | `SW_Handle_Refund` | Refund handler. Requires exactly one order number and one amount; creates a refund request only through the tool layer. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-15-SW_Handle_Refund.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-15-SW_Handle_Refund.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-15-SW_Handle_Refund.mmd) |
-| 16 | `SW_Handle_Quote` | Quote handler. Matches active catalog products, takes quantities from the text (default 1), prices only from the products table. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-16-SW_Handle_Quote.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-16-SW_Handle_Quote.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-16-SW_Handle_Quote.mmd) |
-| 17 | `SW_Handle_Escalate` | Default handler for intents without an automated handler (billing_question, general_support, anything else). | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-17-SW_Handle_Escalate.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-17-SW_Handle_Escalate.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-17-SW_Handle_Escalate.mmd) |
-| 18 | `SW_Tool_Orders` | Tool layer for orders. Every call goes through the SQL authorization function. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-18-SW_Tool_Orders.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-18-SW_Tool_Orders.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-18-SW_Tool_Orders.mmd) |
+| 14 | `SW_Handle_OrderStatus` | Order status handler. Requires exactly one order number in checked, unflagged messages and a tenant-scoped lookup. | [PNG](workflow-14-SW_Handle_OrderStatus.png) · [SVG](workflow-14-SW_Handle_OrderStatus.svg) · [Mermaid](workflow-14-SW_Handle_OrderStatus.mmd) |
+| 15 | `SW_Handle_Refund` | Refund handler. Requires exactly one order number and one amount; creates a refund request only through the tool layer. | [PNG](workflow-15-SW_Handle_Refund.png) · [SVG](workflow-15-SW_Handle_Refund.svg) · [Mermaid](workflow-15-SW_Handle_Refund.mmd) |
+| 16 | `SW_Handle_Quote` | Quote handler. Matches active catalog products, takes quantities from the text (default 1), prices only from the products table. | [PNG](workflow-16-SW_Handle_Quote.png) · [SVG](workflow-16-SW_Handle_Quote.svg) · [Mermaid](workflow-16-SW_Handle_Quote.mmd) |
+| 17 | `SW_Handle_Escalate` | Default handler for intents without an automated handler (billing_question, general_support, anything else). | [PNG](workflow-17-SW_Handle_Escalate.png) · [SVG](workflow-17-SW_Handle_Escalate.svg) · [Mermaid](workflow-17-SW_Handle_Escalate.mmd) |
+| 18 | `SW_Tool_Orders` | Tool layer for orders. Every call goes through the SQL authorization function. | [PNG](workflow-18-SW_Tool_Orders.png) · [SVG](workflow-18-SW_Tool_Orders.svg) · [Mermaid](workflow-18-SW_Tool_Orders.mmd) |
 
 </details>
 
@@ -145,9 +139,9 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 08 | `SW_Sanitize` | Run the rule-based input sanitizer on a stored message. A signal, not a gate. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-08-SW_Sanitize.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-08-SW_Sanitize.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-08-SW_Sanitize.mmd) |
-| 19 | `SW_AuthZ` | Standalone wrapper around the deterministic authorization check; logs non-allowed decisions as security events. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-19-SW_AuthZ.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-19-SW_AuthZ.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-19-SW_AuthZ.mmd) |
-| 21 | `SW_Evaluate_Response` | Deterministic output guard for the composed reply. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-21-SW_Evaluate_Response.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-21-SW_Evaluate_Response.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-21-SW_Evaluate_Response.mmd) |
+| 08 | `SW_Sanitize` | Run the rule-based input sanitizer on a stored message. A signal, not a gate. | [PNG](workflow-08-SW_Sanitize.png) · [SVG](workflow-08-SW_Sanitize.svg) · [Mermaid](workflow-08-SW_Sanitize.mmd) |
+| 19 | `SW_AuthZ` | Standalone wrapper around the deterministic authorization check; logs non-allowed decisions as security events. | [PNG](workflow-19-SW_AuthZ.png) · [SVG](workflow-19-SW_AuthZ.svg) · [Mermaid](workflow-19-SW_AuthZ.mmd) |
+| 21 | `SW_Evaluate_Response` | Deterministic output guard for the composed reply. | [PNG](workflow-21-SW_Evaluate_Response.png) · [SVG](workflow-21-SW_Evaluate_Response.svg) · [Mermaid](workflow-21-SW_Evaluate_Response.mmd) |
 
 </details>
 
@@ -156,11 +150,11 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 20 | `SW_Compose_Response` | Builds one template reply per case from DB task results (no LLM). | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-20-SW_Compose_Response.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-20-SW_Compose_Response.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-20-SW_Compose_Response.mmd) |
-| 22 | `SW_Send_Reply` | Delivery. The SQL gate re-runs the output guard and resolves the destination from the DB; sends via Telegram or SMTP, or records a dry run when `is_test` is true. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-22-SW_Send_Reply.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-22-SW_Send_Reply.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-22-SW_Send_Reply.mmd) |
-| 23 | `SW_Review_Decision` | Human approve/reject of a pending refund or quote; then sends a decision notice. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-23-SW_Review_Decision.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-23-SW_Review_Decision.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-23-SW_Review_Decision.mmd) |
-| 24 | `SW_Send_Decision_Notice` | Composes and delivers a template notice after a human decision, behind its own output guard. | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-24-SW_Send_Decision_Notice.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-24-SW_Send_Decision_Notice.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-24-SW_Send_Decision_Notice.mmd) |
-| 25 | `WF_Review_Webhook` | HTTP entry point for human review decisions (POST /review-decision, header authentication). | [PNG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-25-WF_Review_Webhook.png) · [SVG](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-25-WF_Review_Webhook.svg) · [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-25-WF_Review_Webhook.mmd) |
+| 20 | `SW_Compose_Response` | Builds one template reply per case from DB task results (no LLM). | [PNG](workflow-20-SW_Compose_Response.png) · [SVG](workflow-20-SW_Compose_Response.svg) · [Mermaid](workflow-20-SW_Compose_Response.mmd) |
+| 22 | `SW_Send_Reply` | Delivery. The SQL gate re-runs the output guard and resolves the destination from the DB; sends via Telegram or SMTP, or records a dry run when `is_test` is true. | [PNG](workflow-22-SW_Send_Reply.png) · [SVG](workflow-22-SW_Send_Reply.svg) · [Mermaid](workflow-22-SW_Send_Reply.mmd) |
+| 23 | `SW_Review_Decision` | Human approve/reject of a pending refund or quote; then sends a decision notice. | [PNG](workflow-23-SW_Review_Decision.png) · [SVG](workflow-23-SW_Review_Decision.svg) · [Mermaid](workflow-23-SW_Review_Decision.mmd) |
+| 24 | `SW_Send_Decision_Notice` | Composes and delivers a template notice after a human decision, behind its own output guard. | [PNG](workflow-24-SW_Send_Decision_Notice.png) · [SVG](workflow-24-SW_Send_Decision_Notice.svg) · [Mermaid](workflow-24-SW_Send_Decision_Notice.mmd) |
+| 25 | `WF_Review_Webhook` | HTTP entry point for human review decisions (POST /review-decision, header authentication). | [PNG](workflow-25-WF_Review_Webhook.png) · [SVG](workflow-25-WF_Review_Webhook.svg) · [Mermaid](workflow-25-WF_Review_Webhook.mmd) |
 
 </details>
 
@@ -169,12 +163,12 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | # | Workflow | Responsibility | Diagram formats |
 |---|---|---|---|
-| 26 | `SW_Record_Outcome` | Records one routing outcome per task (confidence, threshold used, decision). | [Mermaid](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/workflow-26-SW_Record_Outcome.mmd) (PNG/SVG not published) |
-| 27 | `SW_Set_Outcome` | Sets the final outcome of a recorded routing decision (once). | Not published |
-| 28 | `SW_Optimize_Routing` | Proposes a change to the confidence threshold from recorded outcomes. Never activates a change. | Not published |
-| 29 | `SW_Memory` | Advisory resolution memory: propose, decide (named human) and search approved entries. | Not published |
-| 30 | `WF_Nightly_Regression` | Runs the deterministic SQL regression suite nightly (02:00 cron) or manually. | Not published |
-| 31 | `SW_Trace` | Shared tracing: validates and normalizes a span, redacts sensitive keys, inserts it into `traces`. | Not published |
+| 26 | `SW_Record_Outcome` | Records one routing outcome per task (confidence, threshold used, decision). | [PNG](workflow-26-SW_Record_Outcome.png) · [SVG](workflow-26-SW_Record_Outcome.svg) · [Mermaid](workflow-26-SW_Record_Outcome.mmd) |
+| 27 | `SW_Set_Outcome` | Sets the final outcome of a recorded routing decision (once). | [PNG](workflow-27-SW_Set_Outcome.png) · [SVG](workflow-27-SW_Set_Outcome.svg) · [Mermaid](workflow-27-SW_Set_Outcome.mmd) |
+| 28 | `SW_Optimize_Routing` | Proposes a change to the confidence threshold from recorded outcomes. Never activates a change. | [PNG](workflow-28-SW_Optimize_Routing.png) · [SVG](workflow-28-SW_Optimize_Routing.svg) · [Mermaid](workflow-28-SW_Optimize_Routing.mmd) |
+| 29 | `SW_Memory` | Advisory resolution memory: propose, decide (named human) and search approved entries. | [PNG](workflow-29-SW_Memory.png) · [SVG](workflow-29-SW_Memory.svg) · [Mermaid](workflow-29-SW_Memory.mmd) |
+| 30 | `WF_Nightly_Regression` | Described as running the deterministic SQL regression suite nightly (02:00 cron) or manually. | [PNG](workflow-30-WF_Nightly_Regression.png) · [SVG](workflow-30-WF_Nightly_Regression.svg) · [Mermaid](workflow-30-WF_Nightly_Regression.mmd) |
+| 31 | `SW_Trace` | Shared tracing: validates and normalizes a span, redacts sensitive keys, inserts it into `traces`. | [PNG](workflow-31-SW_Trace.png) · [SVG](workflow-31-SW_Trace.svg) · [Mermaid](workflow-31-SW_Trace.mmd) |
 
 </details>
 
@@ -182,10 +176,10 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 | Technology | Responsibility |
 |---|---|
-| n8n | Workflow orchestration: 31 canonical workflows and shared sub-workflows (tracing, LLM gateway, tools) |
-| Groq API | LLM inference for task planning: `openai/gpt-oss-120b` primary, `openai/gpt-oss-20b` fallback |
-| PostgreSQL / Supabase | Application data, row-level security enabled, configuration, audit tables |
-| PL/pgSQL | Business rules: authorization, plan validation, task engine, guards, routing, memory, regression |
+| n8n | Described workflow orchestration: 31 workflows |
+| Groq API | Described LLM inference for task planning; model details are recorded in the design documents |
+| PostgreSQL / Supabase | Described application data, configuration, and audit store |
+| PL/pgSQL | Described business rules: authorization, plan validation, task engine, guards, routing, memory, regression |
 | Telegram Bot API | Inbound private chats and outbound replies |
 | SMTP / IMAP | Outbound e-mail and inbound e-mail |
 | Webhooks | Ingest and review endpoints with header authentication |
@@ -193,7 +187,7 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 
 ## Database Overview
 
-22 tables, 3 views and 33 SQL functions defined across 22 migration files (the SQL files are not published here). Core tables: `customers`, `customer_identities`, `cases`, `messages`, `case_tasks`, `orders`, `refund_requests`, `quote_requests`, `approval_decisions`, `outbound_deliveries`, `routing_config`, `routing_outcomes`, `resolution_memory`, `security_events`, `usage_ledger`, `traces`, `system_config`. Details: [Database documentation](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DATABASE_DOCUMENTATION.md) and [SQL migration dependency map](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SQL_MIGRATION_DEPENDENCY_MAP.md).
+The database documentation describes 22 tables, 3 views and 33 SQL functions across 22 migrations in the original source bundle. These counts and behaviors are historical documentation claims; the SQL is not included here. See [Database documentation](DATABASE_DOCUMENTATION.md) and the [migration dependency map](SQL_MIGRATION_DEPENDENCY_MAP.md).
 
 ## Security and Authorization
 
@@ -206,7 +200,7 @@ Human review runs alongside this flow: pending refunds and quotes are decided th
 - **RLS:** enabled on application tables with no public policies.
 - **Redacted traces and hash-only security events:** message bodies are not logged.
 
-These controls reduce risk; they are not a guarantee. The sanitizer is English-only and regex-based, and retention and consent handling are not implemented. See [Adversarial defense](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ADVERSARIAL_DEFENSE.md) and [Security and privacy](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SECURITY_AND_PRIVACY.md).
+These are controls described by the design documents and cannot be verified against implementation sources in this repository. The sanitizer is described as English-only and regex-based; retention and consent handling are documented gaps. See [Adversarial defense](ADVERSARIAL_DEFENSE.md) and [Security and privacy](SECURITY_AND_PRIVACY.md).
 
 ## Human-in-the-Loop Mechanism
 
@@ -218,11 +212,11 @@ These controls reduce risk; they are not a guarantee. The sanitizer is English-o
 
 ## Self-Improving Routing
 
-`SW_Run_Task` records each routed task (confidence, threshold used, decision). Outcomes are set later via `SW_Set_Outcome`. `SW_Optimize_Routing` can raise or lower an intent's confidence threshold only as a **proposal**, using minimum sample sizes, error-rate rules, a maximum step of 0.10 and fixed bounds. A named human approves or rolls back through SQL functions. The optimizer never changes the refund-approval policy flag. Outcome setting and proposal decisions are manual; no workflow sets outcomes automatically. See [Self-improving routing](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SELF_IMPROVING_ROUTING.md).
+`SW_Run_Task` records each routed task (confidence, threshold used, decision). Outcomes are set later via `SW_Set_Outcome`. `SW_Optimize_Routing` can raise or lower an intent's confidence threshold only as a **proposal**, using minimum sample sizes, error-rate rules, a maximum step of 0.10 and fixed bounds. A named human approves or rolls back through SQL functions. The optimizer never changes the refund-approval policy flag. Outcome setting and proposal decisions are manual; no workflow sets outcomes automatically. See [Self-improving routing](SELF_IMPROVING_ROUTING.md).
 
 ## Testing and QA
 
-**Historical developer-confirmed results** (not re-run for this repository):
+**Historical developer-reported results** from the original project; these have not been reproduced from this repository:
 
 | Area | Status |
 |---|---|
@@ -232,9 +226,9 @@ These controls reduce risk; they are not a guarantee. The sanitizer is English-o
 | Agent Planning, Adversarial Defense, Self-Improving Routing | PASS |
 | Error Handling, Final Project Acceptance | PASS |
 
-**Tests in the original project (not published here):** 18 SQL test scripts and 1 fixture script (each test runs in a transaction and rolls back), 25 workflow test harness and diagnostic files, and a deterministic SQL regression suite run nightly by `WF_Nightly_Regression`.
+The testing report records 18 SQL test scripts, one fixture script, 25 workflow harness/diagnostic files, and a deterministic SQL regression suite in the original source bundle. Those assets and their logs are not included in this repository.
 
-**In this repository:** no executable tests. No logs, counts or timestamps are claimed. Not every migration has an archived test file; this is an archive gap, not a failed test. Details: [Testing and QA report](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/TESTING_AND_QA_REPORT.md).
+**For this release:** repository checks and tests are provided under `scripts/` and `tests/`. They validate documentation links, diagram inventory, and validator behavior only; they do not test the described application. Historical evidence remains documented in [Testing and QA report](TESTING_AND_QA_REPORT.md).
 
 ## Repository Contents
 
@@ -242,42 +236,41 @@ This repository currently contains documentation and diagrams, all in the root f
 
 | Published | Files |
 |---|---|
-| Documentation | 18 Markdown files besides this README (see [Documentation References](#documentation-references)) |
+| Documentation | 19 Markdown files besides this README |
 | Architecture diagram | `system-architecture` (`.mmd`, `.png`, `.svg`) |
-| Workflow diagrams | `workflow-NN-<name>` files for workflows 01 to 25 (`.mmd`, `.png`, `.svg`) and `workflow-26` (`.mmd` only) |
-| Call graph | `workflow-call-graph` (`.mmd`, `.png`) |
+| Workflow diagrams | 31 workflows, each with `.mmd`, `.png`, and `.svg` files |
+| Call graph | `workflow-call-graph` (`.mmd`, `.png`, `.svg`) |
+| Repository checks | `scripts/validate_repository.py` and unit tests in `tests/` |
 
-**Not published in this repository:** workflow JSON exports, SQL migration files, SQL and workflow test files, example request payloads, and diagrams for workflows 27 to 31. Some documents refer to these artifacts; they are not here.
+**Not published in this repository:** n8n workflow JSON exports, SQL migrations, original SQL/workflow tests, and example request payloads. Setup and implementation notes describe a separate source bundle and are not executable instructions for this checkout.
 
 ## Setup and Deployment Information
 
-This repository cannot be cloned and deployed on its own. A deployment needs artifacts that are not published here: the 31 canonical n8n workflow exports, the 22 SQL migration files, and your own Supabase project, Groq API key and n8n credentials (plus Telegram, SMTP and IMAP accounts for those channels). The guides describe the intended procedure: [Setup guide](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SETUP_GUIDE.md) · [Deployment guide](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DEPLOYMENT_GUIDE.md) · [Troubleshooting](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/TROUBLESHOOTING.md).
+This repository cannot be deployed on its own. It does not contain the n8n exports, SQL migrations, or application tests needed to reproduce the described system. [Setup](SETUP_GUIDE.md), [deployment](DEPLOYMENT_GUIDE.md), and [troubleshooting](TROUBLESHOOTING.md) documents are retained as design/handoff notes and identify the missing prerequisites.
 
 ## Current Limitations
 
-- Mock commerce data; no real payment execution (`processed` refunds and `sent` quotes are never set by a workflow).
-- English-only, regex-based sanitizer; regex extraction of order number and amount (exactly one of each is required).
-- Three automated specialist handlers; other intents escalate. One plan per case (no re-planning).
-- `SW_Memory` is not connected to the planner; `SW_AuthZ` is not called by other workflows (authorization runs inside SQL tool functions).
-- Routing proposals are decided in SQL; no automatic outcome feedback.
-- A delivery stuck in `sending` is not recovered automatically.
-- No rate limiting, retention policy or consent handling.
+- The design describes mock commerce data and no real payment execution.
+- The sanitizer and order/amount extraction are described as English-only and regex-based.
+- The documented design includes three automated specialist handlers; other intents escalate.
+- Memory integration, automated routing outcomes, delivery recovery, rate limiting, retention, and consent handling are documented gaps.
 
-Full list, including an open question about missing confidence values: [Limitations and future improvements](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).
+These limitations are documented from the original project notes and have not been revalidated against source code in this checkout. See [Limitations and future improvements](LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md).
 
 ## Documentation References
 
 | Topic | Document |
 |---|---|
-| Overview | [PROJECT_OVERVIEW](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/PROJECT_OVERVIEW.md) |
-| Architecture and design | [ARCHITECTURE](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ARCHITECTURE.md) · [SYSTEM_DESIGN](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SYSTEM_DESIGN.md) |
-| Planning and routing | [AGENT_PLANNING](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/AGENT_PLANNING.md) · [SELF_IMPROVING_ROUTING](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SELF_IMPROVING_ROUTING.md) |
-| Security | [ADVERSARIAL_DEFENSE](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/ADVERSARIAL_DEFENSE.md) · [SECURITY_AND_PRIVACY](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SECURITY_AND_PRIVACY.md) |
-| Database | [DATABASE_DOCUMENTATION](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DATABASE_DOCUMENTATION.md) · [SQL_MIGRATION_DEPENDENCY_MAP](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SQL_MIGRATION_DEPENDENCY_MAP.md) |
-| Testing | [TESTING_AND_QA_REPORT](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/TESTING_AND_QA_REPORT.md) |
-| Setup and operations | [SETUP_GUIDE](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SETUP_GUIDE.md) · [DEPLOYMENT_GUIDE](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DEPLOYMENT_GUIDE.md) · [TROUBLESHOOTING](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/TROUBLESHOOTING.md) |
-| Handoff and maintenance | [PROJECT_HANDOFF](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/PROJECT_HANDOFF.md) · [DEVELOPER_MAINTENANCE_GUIDE](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/DEVELOPER_MAINTENANCE_GUIDE.md) · [LIMITATIONS_AND_FUTURE_IMPROVEMENTS](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md) |
-| Source records | [SOURCE_INVENTORY](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/SOURCE_INVENTORY.md) · [VERSION_CLASSIFICATION](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/blob/main/VERSION_CLASSIFICATION.md) |
+| Overview | [PROJECT_OVERVIEW](PROJECT_OVERVIEW.md) |
+| Architecture and design | [ARCHITECTURE](ARCHITECTURE.md) · [SYSTEM_DESIGN](SYSTEM_DESIGN.md) |
+| Planning and routing | [AGENT_PLANNING](AGENT_PLANNING.md) · [SELF_IMPROVING_ROUTING](SELF_IMPROVING_ROUTING.md) |
+| Security | [ADVERSARIAL_DEFENSE](ADVERSARIAL_DEFENSE.md) · [SECURITY_AND_PRIVACY](SECURITY_AND_PRIVACY.md) |
+| Database | [DATABASE_DOCUMENTATION](DATABASE_DOCUMENTATION.md) · [SQL_MIGRATION_DEPENDENCY_MAP](SQL_MIGRATION_DEPENDENCY_MAP.md) |
+| Testing | [TESTING_AND_QA_REPORT](TESTING_AND_QA_REPORT.md) |
+| Setup and operations | [SETUP_GUIDE](SETUP_GUIDE.md) · [DEPLOYMENT_GUIDE](DEPLOYMENT_GUIDE.md) · [TROUBLESHOOTING](TROUBLESHOOTING.md) |
+| Handoff and maintenance | [PROJECT_HANDOFF](PROJECT_HANDOFF.md) · [DEVELOPER_MAINTENANCE_GUIDE](DEVELOPER_MAINTENANCE_GUIDE.md) · [LIMITATIONS_AND_FUTURE_IMPROVEMENTS](LIMITATIONS_AND_FUTURE_IMPROVEMENTS.md) |
+| Source records | [SOURCE_INVENTORY](SOURCE_INVENTORY.md) · [VERSION_CLASSIFICATION](VERSION_CLASSIFICATION.md) |
+| Contributing and local checks | [CONTRIBUTING](CONTRIBUTING.md) |
 
 ## Author
 

@@ -1,25 +1,25 @@
 # Security and Privacy
 
-## Data handling
-- Message bodies, identity values, reply text and reviewer names are not written to traces. Security events store rule id plus content hash.
-- Tenant isolation: orders are queried by `(order_id, customer_id)`; refunds use a composite foreign key to the owning customer; cross-tenant lookups return the same answer as "not found".
-- Row Level Security is enabled on all application tables with no policies, and privileges are revoked from `anon` and `authenticated`; n8n connects with a privileged database role through its credential.
-- Functions are revoked from `public`, `anon`, `authenticated`.
-- Memory entries must be PII-free before they can be proposed.
+## Scope of these notes
+
+This repository publishes design documentation and diagrams, not workflow exports, SQL migrations, credentials, or deployment configuration. Security controls below are claims preserved from the project design notes; they have not been verified against implementation files or a live service in this checkout.
+
+## Controls described by the design
+
+- Message content and identity values are intended to be excluded from traces; security events are described as storing a rule identifier and content hash.
+- Tenant-scoped order access, refund ownership constraints, restricted database roles, row-level security, and restricted function grants are described in the notes.
+- The design describes authenticated webhooks, n8n-managed credentials, deterministic authorization, guarded delivery, and PII checks for resolution memory.
+
+These statements do not establish the configuration of any deployed system. Review the actual workflow exports, SQL grants/policies, n8n credential settings, reverse proxy, and provider accounts before relying on them.
 
 ## Secrets
-No secrets are stored in this repository. Credentials live in n8n. The two webhooks require header authentication. [`.env.example`](../../.env.example) lists placeholders.
 
-## Public repository sanitization
-Workflow exports in `workflows/` were produced from the originals with these changes: credential ids, workflow ids, webhook ids, instance id, version id removed or replaced with `REPLACE_*`; pinned test data emptied; workflows set inactive; sender e-mail replaced by `sender@example.com`; a hard-coded test case id replaced. Node logic, SQL and code are unchanged. A re-scan for the removed values found none.
+No credential files are part of the tracked source set inspected for this release. This statement is limited to the current repository contents; it is not a claim about all prior revisions, external source bundles, or deployed services. Credentials and endpoint settings cannot be audited here because the implementation exports are absent. Never commit credentials, `.env` files, or credential exports. If publishing the implementation, review the full Git history and rotate any credentials confirmed to have been exposed.
 
-Kept deliberately: webhook paths (`ingest-webhook`, `review-decision`), the public Groq API URL, credential *names* (not ids), `example.com` test addresses.
+## Privacy limitations described
 
-## Before you publish a fork
-1. Never commit n8n credential exports or `.env`.
-2. Rotate any key that was ever pasted into a chat or workflow.
-3. Change webhook paths and header secrets.
-4. Review `SECURITY.md`.
+The project notes identify message and customer-identity storage, with retention, deletion, and consent handling not implemented in the described design. Do not treat this documentation repository as evidence that personal data processing is ready for production.
 
-## Privacy considerations for real use
-The system stores message text and customer identities. A retention policy, deletion process and consent handling are not implemented. Do not process real personal data without them.
+## Before publishing an implementation bundle
+
+Inspect the complete source and history for secrets, scrub credentials and instance-specific identifiers, rotate any exposed credentials, and record exactly which artifacts were reviewed. Changing webhook paths is not a substitute for authentication, rate limiting, and operational monitoring.

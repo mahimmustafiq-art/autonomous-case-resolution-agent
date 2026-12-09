@@ -1,5 +1,7 @@
 # Troubleshooting
 
+The cases below are historical troubleshooting notes for the original implementation. Since its workflows, SQL, and example payloads are not included here, treat these as diagnostic pointers rather than validated instructions for this checkout.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | Execute Workflow node fails / "workflow not found" | `REPLACE_WITH_*_WORKFLOW_ID` not relinked | Relink per the SETUP_GUIDE table |

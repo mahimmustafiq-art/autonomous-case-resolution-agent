@@ -1,0 +1,30 @@
+name: Documentation and diagram checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run validator unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate links and diagram inventory
+        run: python scripts/validate_repository.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Parse Mermaid sources
+        run: |
+          for file in *.mmd; do
+            npx --yes --package @mermaid-js/mermaid-cli@11.4.2 mmdc -i "$file" -o "$RUNNER_TEMP/${file%.mmd}.svg"
+          done
