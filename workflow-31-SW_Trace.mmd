@@ -1,0 +1,26 @@
+%%{init: {"flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 35, "rankSpacing": 45}} }%%
+flowchart TD
+  n0(["Trigger<br/>executeWorkflowTrigger"])
+  n1["Validate_Normalize<br/>code"]
+  n2{"Is_Valid<br/>if"}
+  n3[("Insert_Span<br/>SQL")]
+  n4["Format_Result<br/>code"]
+  n0 --> n1
+  n1 --> n2
+  n2 -->|true| n3
+  n2 -->|false| n4
+  n3 --> n4
+  classDef trigger fill:#d1fae5,stroke:#059669
+  classDef if fill:#fef3c7,stroke:#d97706
+  classDef db fill:#dbeafe,stroke:#2563eb
+  classDef sub fill:#ede9fe,stroke:#7c3aed
+  classDef http fill:#fee2e2,stroke:#dc2626
+  classDef out fill:#fce7f3,stroke:#db2777
+  classDef code fill:#f3f4f6,stroke:#6b7280
+  classDef other fill:#fff,stroke:#999
+  classDef onerr stroke-dasharray:5 3,stroke-width:2px
+  class n0 trigger
+  class n2 if
+  class n3 db
+  class n1,n4 code
+  class n3 onerr
