@@ -8,7 +8,7 @@ The current release adds tests for the documentation validator and a repository-
 - Repository validator: **passed**.
 - `git diff --check`: **passed**.
 - Mermaid CLI validation: **not successfully completed locally** because Puppeteer could not launch its browser on macOS. No conclusion about Mermaid syntax validity is reported from that run.
-- GitHub Actions Mermaid validation: the previous run failed to launch Chromium with `No usable sandbox!`; this did not confirm a Mermaid syntax failure. The workflow now supplies a dedicated Puppeteer config with the required no-sandbox arguments. This fix has **not yet been rerun in GitHub Actions**, so its result is unknown.
+- GitHub Actions Mermaid validation: **passed** on commit `de5e06417c18d2f1479a08e5d2e46de298d527ea`; the `repository-checks` job and its “Parse Mermaid sources” step completed successfully ([Actions run](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/actions/runs/48241782882)). The earlier sandbox launch failure did not confirm a Mermaid syntax failure.
 
 These checks do **not** test n8n behavior, SQL, provider integrations, security controls, or a deployed system. See [CONTRIBUTING.md](CONTRIBUTING.md) for commands.
 
