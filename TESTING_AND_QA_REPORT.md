@@ -1,4 +1,18 @@
-# Testing and QA Report (Historical)
+# Testing and QA Report
+
+## Current repository checks
+
+The current release adds tests for the documentation validator and a repository-wide check for local Markdown links and diagram inventory. Results for this checkout:
+
+- Python unit tests: **4 passed**.
+- Repository validator: **passed**.
+- `git diff --check`: **passed**.
+- Mermaid CLI validation: **not successfully completed locally** because Puppeteer could not launch its browser on macOS. No conclusion about Mermaid syntax validity is reported from that run.
+- GitHub Actions Mermaid validation: **passed** on commit `de5e06417c18d2f1479a08e5d2e46de298d527ea`; the `repository-checks` job and its “Parse Mermaid sources” step completed successfully ([Actions run](https://github.com/mahimmustafiq-art/autonomous-case-resolution-agent/actions/runs/48241782882)). The earlier sandbox launch failure did not confirm a Mermaid syntax failure.
+
+These checks do **not** test n8n behavior, SQL, provider integrations, security controls, or a deployed system. See [CONTRIBUTING.md](CONTRIBUTING.md) for commands.
+
+## Historical project evidence (not reproduced)
 
 ## Basis
 The original project was completed and tested by the developer. The outcomes below are the **developer-confirmed historical results**. They were not re-executed while preparing this repository, and no logs, counts, timestamps or screenshots are claimed here. Missing archived test files must not be read as failed tests.
@@ -19,7 +33,10 @@ The original project was completed and tested by the developer. The outcomes bel
 | Error Handling | PASS |
 | Final Project Acceptance | PASS |
 
-## Test assets included
+## Historical test assets referenced (not included)
+
+The paths and suites below refer to the original project source bundle. They are historical references only: the workflow and database test files, fixtures, and regression implementation are not included in this repository and cannot be run from this checkout.
+
 - `database/tests/`: SQL test scripts (17 `*_test.sql`, 1 manual helper, 1 workflow setup helper). Each runs inside a transaction, asserts behavior, and rolls back; success ends with an error whose text is the suite marker (for example `M5.3a_DB_TEST_PASSED (rolled back)`).
 - `database/fixtures/001b_test_fixtures.sql`: two fixture customers for Groq tests.
 - `workflows/tests/`: 25 files: 21 `WF_Test_*` harnesses, `TEST_Run_Task_Trigger_v2`, and diagnostics `WF00` (Groq connectivity), `WF01` (Postgres connectivity), `WF02` (Groq usage verification). Harnesses create `is_test` fixtures, call a workflow, evaluate named checks and delete their data.

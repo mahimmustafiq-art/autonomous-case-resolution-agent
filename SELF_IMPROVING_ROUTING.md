@@ -1,5 +1,7 @@
 # Self-Improving Routing
 
+> This is a design description retained from the original project notes. Database and workflow sources are not present here, so the described behavior and thresholds are not verified by this repository.
+
 ## Data collection
 `SW_Run_Task` calls `SW_Record_Outcome` for each handled task: intent, specialist, confidence, `threshold_used`, `config_version`, decision (`auto_handled` or `escalated`), outcome `pending`. One row per task (idempotent). `SW_Set_Outcome` later sets the final outcome once, from a source (`human_review`, `customer_feedback`, `automatic_check`, `regression_test`); decision/outcome pairs must match (escalated -> escalated_confirmed / escalated_unnecessary / failed; auto_handled -> resolved_correct / resolved_incorrect / failed).
 

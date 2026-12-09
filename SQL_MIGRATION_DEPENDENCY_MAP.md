@@ -1,5 +1,7 @@
 # SQL Migration Dependency Map
 
+> **Historical record:** This map was assembled from SQL and workflow source files that are not present in this repository. No migration was executed during this release. Dependencies, object counts, function definitions, and test markers below are retained as source-bundle notes and have not been verified against the current checkout.
+
 Derived from file headers (`Depends on:`), `create` statements and workflow SQL. Nothing was executed.
 
 ## Recommended apply order (from file numbering and declared dependencies)

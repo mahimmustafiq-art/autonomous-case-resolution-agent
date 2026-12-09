@@ -1,5 +1,7 @@
 # Agent Planning
 
+> This document records the intended design from the original project notes. Workflow and SQL source files are not included here, so the described behavior has not been independently verified in this checkout.
+
 ## Supervisor (`SW_Supervisor_Plan`)
 Runs only when the case has a resolved customer and status `open` or `planning`, and has no tasks yet. It reads the latest inbound messages' **sanitized** text.
 - Any message with no sanitized text -> stop (`message_unchecked`).

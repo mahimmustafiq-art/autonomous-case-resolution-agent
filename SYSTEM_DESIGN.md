@@ -1,5 +1,7 @@
 # System Design
 
+> This document summarizes the original system design. Its SQL and workflow sources are not published in this repository; states, constraints, defaults, and controls below should be checked against source before implementation or operational use.
+
 ## State machines
 **Case** (`cases.status`): `open`, `needs_identity_review`, `planning`, `executing`, `awaiting_customer`, `awaiting_human`, `escalated`, `resolved`, `failed`, `closed`. A message on a thread whose case is `resolved/closed/failed` starts a new case (migration 013).
 

@@ -1,5 +1,7 @@
 # Developer Maintenance Guide
 
+This guide describes maintenance tasks for the original implementation bundle. That bundle is not included in this repository; the commands and database objects below cannot be applied to this checkout. For checks of the published documentation and diagrams, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Where things live
 Policy and tunables: `system_config` (authz, budgets, prices, sanitizer rules, models). Routing thresholds: `routing_config`. Behavior: SQL functions. Orchestration and result shaping: n8n Code nodes (each workflow has `Prepare`, `Build_Result`, `Return` with consistent shapes).
 
